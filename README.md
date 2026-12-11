@@ -19,12 +19,12 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha para novas equipes.
 
-## Estado e próximos passos (ciclo de 18/11/2026)
+## Estado e próximos passos (revisto em 11/12/2026)
 
-**Critérios do MVP:** 10 de 10 aplicáveis atendidos, **finalizado: sim**, com uma ressalva ([docs/MVP.md](docs/MVP.md)). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). Este ciclo está na sprint `developer/sprint-2026-11-19` e vai para a `main` depois da revisão do responsável.
+**Critérios do MVP:** 10 de 10 aplicáveis atendidos, **finalizado: sim**, com uma ressalva ([docs/MVP.md](docs/MVP.md)). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
 
 **O que foi feito**
-- 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na sprint `developer/sprint-2026-11-19`:
+- 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na `main` desde 19/11 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44)):
   - modo local do tempo real (`QUIZ_TEMPO_REAL=local`), sem conta nem chave (#31);
   - teste no navegador do jogo completo, com axe nas telas ao vivo e uma resposta só pelo teclado;
   - títulos e contraste corrigidos na pergunta, na resposta, no placar e no fim do quiz;
@@ -39,7 +39,7 @@ Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha par
 - 06/11/2026, [PR #20](https://github.com/douglasabnovato/cm-quiz-app/pull/20): o servidor sobe sem a chave do Ably e avisa na tela.
 
 **O que queremos fazer**
-- [#31](https://github.com/douglasabnovato/cm-quiz-app/issues/31) e [#36](https://github.com/douglasabnovato/cm-quiz-app/issues/36): levar o modo local e o prazo do host para a `main`.
+- [#45](https://github.com/douglasabnovato/cm-quiz-app/issues/45) Conferir o jogo na largura de celular com o axe.
 - [#35](https://github.com/douglasabnovato/cm-quiz-app/issues/35) Atualizar o servidor para Express 5 e Ably 2, com o teste do jogo completo como prova.
 - [#14](https://github.com/douglasabnovato/cm-quiz-app/issues/14) Chave do Ably para demonstrar o jogo com o serviço real (responsável).
 - [#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16) e [#32](https://github.com/douglasabnovato/cm-quiz-app/issues/32): publicar no Render e exigir o `e2e` na `main` (responsável).
@@ -84,7 +84,7 @@ O `test:e2e` sobe dois servidores, nas portas 8093 e 8094 (`E2E_PORT` e `E2E_POR
 
 ## Publicação
 
-Fora do ar: `https://cm-quiz-app.onrender.com` responde 404 (conferido em 18/11/2026). O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
+Fora do ar: `https://cm-quiz-app.onrender.com` responde 404, também em `/health` (conferido com `curl` em 11/12/2026). O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 ## O que aprendi
 
