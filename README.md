@@ -84,7 +84,7 @@ O `test:e2e` sobe dois servidores, nas portas 8093 e 8094 (`E2E_PORT` e `E2E_POR
 
 ## Publicação
 
-Fora do ar: `https://cm-quiz-app.onrender.com` responde 404, também em `/health` (conferido com `curl` em 11/12/2026). O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
+Fora do ar: `https://cm-quiz-app.onrender.com` responde 404, também em `/health` (conferido com `curl` em 11/12/2026). A resposta traz o cabeçalho `x-render-routing: no-server` (`curl -sI`, 12/12/2026): o Render diz que não há serviço com esse nome, e não que o serviço caiu. O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 ## O que aprendi
 
