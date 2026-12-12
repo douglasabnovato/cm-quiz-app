@@ -1,6 +1,6 @@
 # MVP — cm-quiz-app
 
-> Revisto em 11/12/2026 (evidência da `main`, #46). Revisão anterior em 18/11/2026 (ciclo de 18/11/2026, PR #43). **Nível: Estudo (N1).** Meta: N1. Testado no Windows com Node 22 e no CI com Node 22. Não houve teste com pessoas nem em aparelho real.
+> Revisto em 12/12/2026 (critério 6 com o run da `main`, PR #49, #46). Revisões anteriores em 11/12/2026 (evidência da `main`, PR #48) e em 18/11/2026 (ciclo de 18/11/2026, PR #43). **Nível: Estudo (N1).** Meta: N1. Testado no Windows com Node 22 e no CI com Node 22. Não houve teste com pessoas nem em aparelho real.
 
 **Resumo:** 10 de 10 aplicáveis atendidos
 **Finalizado:** sim — com uma ressalva para o responsável decidir: o jogo completo é testado no **modo local** (sem Ably). O percurso com a chave real do Ably segue com o responsável (#14). A publicação (#16) e o `e2e` obrigatório na `main` (#32) também são dele.
@@ -42,6 +42,7 @@ Modo local sem Ably e teste do jogo completo no navegador, com axe nas telas ao 
 
 ## Histórico
 
+- 12/12/2026: o critério 6 cita também o run 44526374791 da `main` (PR #44, 19/11/2026), e a seção Publicação do README cita o cabeçalho `x-render-routing: no-server` (PR #49, #46). Situação e resumo sem mudança.
 - 11/12/2026: a evidência dos critérios 3, 8 e 11 passa ao run 44526374791 da `main` (PR #44, 19/11/2026), com os mesmos números do run do PR #43; a #31 e a #36 fecharam em 19/11/2026. Situação e resumo sem mudança.
 
 - 18/11/2026: critérios 3 e 8 de "Parcial" para "Atende" com o modo local (#31). Resumo de 8 para 10 de 10; "Finalizado" passa a sim, com a ressalva do Ably real (#14).
