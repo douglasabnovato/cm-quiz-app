@@ -21,7 +21,7 @@ Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha par
 
 ## Estado e próximos passos (revisto em 11/12/2026)
 
-**Critérios do MVP:** 10 de 10 aplicáveis atendidos, **finalizado: sim**, com uma ressalva ([docs/MVP.md](docs/MVP.md)). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
+**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](docs/MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial: 6 alertas abertos do Dependabot sem decisão (2 de produção e 4 de desenvolvimento). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
 
 **O que foi feito**
 - 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na `main` desde 19/11 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44)):
