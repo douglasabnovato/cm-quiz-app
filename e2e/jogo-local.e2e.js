@@ -1,7 +1,7 @@
 /*
  * Jogo completo no navegador, no modo local (QUIZ_TEMPO_REAL=local, sem Ably e sem segredo) (#31):
  * o host cria a sala, duas equipes entram pelo link, respondem às 4 perguntas e todos veem o placar final.
- * O axe roda nas telas do jogo ao vivo (sala com equipes, pergunta, resposta, placar e fim), em largura de desktop.
+ * O axe roda nas telas do jogo ao vivo (sala com equipes, pergunta, resposta, placar e fim), com as equipes em largura de desktop e de celular (#45).
  * Também confere que a sala sem host encerra no prazo e sai do /health (#36).
  */
 const { test, expect } = require('@playwright/test');
@@ -16,6 +16,13 @@ async function semViolacoes(page) {
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+}
+
+/* axe sem violações e página da largura da tela. Compara com clientWidth: no celular, innerWidth cresce junto com o conteúdo. */
+async function telaCerta(page) {
+  await semViolacoes(page);
+  const [conteudo, tela] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(conteudo).toBeLessThanOrEqual(tela);
 }
 
 /* Aperta Tab até o elemento ganhar o foco (no máximo 15 vezes). */
@@ -36,15 +43,18 @@ async function semFocoInvisivel(alvo) {
   expect(estilo.contorno || estilo.sombra).toBe(true);
 }
 
-async function novaPagina(browser, permissoes = []) {
-  const contexto = await browser.newContext({ permissions: permissoes });
+/* O host sempre em tela de computador: abaixo dessa largura o app não oferece criar a sala. As equipes usam a tela do projeto. */
+const TELA_DO_HOST = { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, permissions: ['clipboard-read', 'clipboard-write'] };
+
+async function novaPagina(browser, opcoes = {}) {
+  const contexto = await browser.newContext(opcoes);
   await contexto.route('https://media.giphy.com/**', (route) => route.fulfill({ contentType: 'image/gif', body: GIF_VAZIO }));
   return contexto.newPage();
 }
 
 test('host cria a sala, duas equipes respondem e todos veem o placar final', async ({ browser, baseURL }) => {
   test.setTimeout(120_000);
-  const host = await novaPagina(browser, ['clipboard-read', 'clipboard-write']);
+  const host = await novaPagina(browser, TELA_DO_HOST);
   await host.goto(baseURL);
   await host.getByRole('button', { name: 'Configurar o Quiz Mundo CM' }).click();
   await host.getByLabel('Nome do host').fill('Professora');
@@ -67,8 +77,8 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
   }
   const [azul, verde] = equipes;
   await expect(azul.getByText('Professora')).toBeVisible();
-  await semViolacoes(host);
-  await semViolacoes(azul);
+  await telaCerta(host);
+  await telaCerta(azul);
 
   await host.getByRole('button', { name: 'Começar o quiz' }).click();
 
@@ -77,7 +87,7 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     const errada = pergunta.choices[(pergunta.correct + 1) % pergunta.choices.length];
     await expect(azul.getByRole('heading', { name: pergunta.question })).toBeVisible({ timeout: 15_000 });
     await expect(host.getByText(`Pergunta ${indice + 1}`)).toBeVisible();
-    if (indice === 0) await semViolacoes(azul);
+    if (indice === 0) await telaCerta(azul);
 
     const botaoCerto = azul.getByRole('button', { name: certa, exact: true });
     if (indice === 1) {
@@ -96,9 +106,9 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     if (indice < perguntas.length - 1) {
       await expect(host.getByRole('button', { name: 'Próxima pergunta' })).toBeVisible();
       if (indice === 0) {
-        await semViolacoes(host);
-        await semViolacoes(azul);
-        await semViolacoes(verde);
+        await telaCerta(host);
+        await telaCerta(azul);
+        await telaCerta(verde);
       }
       await host.getByRole('button', { name: 'Próxima pergunta' }).click();
     }
@@ -112,9 +122,9 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     await expect(placar.locator('li').nth(1)).toContainText('Equipe Verde');
   }
   await expect(azul.getByText('O quiz terminou')).toBeVisible();
-  await semViolacoes(host);
-  await semViolacoes(azul);
-  await semViolacoes(verde);
+  await telaCerta(host);
+  await telaCerta(azul);
+  await telaCerta(verde);
 });
 
 test('sala cujo host não entra no prazo encerra e sai do /health', async ({ request, baseURL }) => {
