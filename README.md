@@ -74,7 +74,7 @@ npm run test:e2e            # telas sem a chave e jogo completo no modo local, c
 cd realtime-quiz && npm run lint && npm run build
 ```
 
-O `test:e2e` sobe dois servidores, nas portas 8093 e 8094 (`E2E_PORT` e `E2E_PORT_LOCAL` mudam). O CI roda tudo isso em cada PR para `main` e `developer/**` ([.github/workflows/ci.yml](.github/workflows/ci.yml)) e confere se o `realtime-quiz/dist` versionado bate com o build.
+O `test:e2e` sobe três servidores, nas portas 8093, 8094 e 8095 (`E2E_PORT`, `E2E_PORT_LOCAL` e `E2E_PORT_CELULAR` mudam). O CI roda tudo isso em cada PR para `main` e `developer/**` ([.github/workflows/ci.yml](.github/workflows/ci.yml)) e confere se o `realtime-quiz/dist` versionado bate com o build.
 
 ## Como é feito
 
