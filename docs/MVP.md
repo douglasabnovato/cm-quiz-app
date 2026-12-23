@@ -111,7 +111,7 @@ Régua N1: os critérios 5 e 7 são "Não se aplica (N1)" e saem do denominador.
 | 11 | Testes dos fluxos críticos | Testes automatizados no CI | Atende: 10 testes no CI, mais lint e build do front. |
 | 12 | Documentação honesta | O README ensina a rodar | Atende: README corrigido em 06/11 (dizia Vue CLI 4; o front usa Vite) e explica o modo sem chave. |
 
-**Finalizado: não.** Naquele ciclo, faltava o critério 9 (#18, #17), que o código resolvia; a situação de hoje está no resumo do topo. O critério 3 depende do responsável (#14) e o 10 também (#15).
+**Finalizado: não.** Naquele ciclo, faltava o critério 9 (#18, #17), que o código resolvia; a situação de hoje está no resumo do topo. Os critérios 3 (#14) e 10 (#15) dependiam do responsável.
 
 #### 2. Hipótese (proposta)
 
