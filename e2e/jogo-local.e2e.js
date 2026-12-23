@@ -43,6 +43,9 @@ async function semFocoInvisivel(alvo) {
   expect(estilo.contorno || estilo.sombra).toBe(true);
 }
 
+/* As equipes usam o dedo no projeto de celular e o mouse no de computador. */
+const acionar = (alvo) => (test.info().project.use.hasTouch ? alvo.tap() : alvo.click());
+
 /* O host sempre em tela de computador: abaixo dessa largura o app não oferece criar a sala. As equipes usam a tela do projeto. */
 const TELA_DO_HOST = { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, permissions: ['clipboard-read', 'clipboard-write'] };
 
@@ -70,7 +73,7 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     const pagina = await novaPagina(browser);
     await pagina.goto(link);
     await pagina.getByLabel('Nome da equipe').fill(nome);
-    await pagina.getByRole('button', { name: 'Entrar' }).click();
+    await acionar(pagina.getByRole('button', { name: 'Entrar' }));
     await expect(pagina.getByText('Esperando o host')).toBeVisible();
     await expect(host.getByText(nome)).toBeVisible();
     equipes.push(pagina);
@@ -96,10 +99,10 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
       await semFocoInvisivel(botaoCerto);
       await azul.keyboard.press('Enter');
     } else {
-      await botaoCerto.click();
+      await acionar(botaoCerto);
     }
     await expect(azul.getByText('Resposta enviada')).toBeVisible();
-    await verde.getByRole('button', { name: errada, exact: true }).click();
+    await acionar(verde.getByRole('button', { name: errada, exact: true }));
 
     await expect(azul.getByText('Resposta certa')).toBeVisible();
     await expect(verde.getByText('Resposta errada')).toBeVisible();
