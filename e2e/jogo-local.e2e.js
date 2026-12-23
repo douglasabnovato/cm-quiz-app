@@ -44,7 +44,16 @@ async function semFocoInvisivel(alvo) {
 }
 
 /* As equipes usam o dedo no projeto de celular e o mouse no de computador. */
-const acionar = (alvo) => (test.info().project.use.hasTouch ? alvo.tap() : alvo.click());
+async function acionar(alvo) {
+  const comToque = Boolean(test.info().project.use.hasTouch);
+  /* Guarda como o navegador recebeu o clique: sem isto, trocar tap por click passaria despercebido. */
+  await alvo.evaluate(() => {
+    window.ponteiro = '';
+    document.addEventListener('click', (e) => { window.ponteiro = e.pointerType; }, { capture: true, once: true });
+  });
+  await (comToque ? alvo.tap() : alvo.click());
+  expect(await alvo.page().evaluate(() => window.ponteiro)).toBe(comToque ? 'touch' : 'mouse');
+}
 
 /* O host sempre em tela de computador: abaixo dessa largura o app não oferece criar a sala. As equipes usam a tela do projeto. */
 const TELA_DO_HOST = { viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, permissions: ['clipboard-read', 'clipboard-write'] };
