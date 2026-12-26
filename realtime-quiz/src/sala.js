@@ -47,10 +47,11 @@ export function linkDeConvite(origem, sala) {
   return `${origem}/play?quizCode=${encodeURIComponent(sala)}`;
 }
 
-/* Lista de equipes sem repetir quem chega pela presença e pelo evento `new-player`. */
+/* Lista de equipes sem repetir quem chega pela presença (com `clientId`) e pelo evento `new-player` (o servidor manda `id`). */
 export function incluirEquipe(lista, equipe) {
-  if (equipe.isHost || lista.some((e) => e.clientId === equipe.clientId)) return lista;
-  return [...lista, equipe];
+  const clientId = equipe.clientId ?? equipe.id;
+  if (equipe.isHost || lista.some((e) => e.clientId === clientId)) return lista;
+  return [...lista, { ...equipe, clientId }];
 }
 
 export function retirarEquipe(lista, clientId) {

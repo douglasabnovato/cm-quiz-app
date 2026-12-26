@@ -88,6 +88,16 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     equipes.push(pagina);
   }
   const [azul, verde] = equipes;
+  /* Todas aparecem para o host e para as outras equipes, e quem sai antes da largada some da lista. */
+  await expect(azul.getByText('Equipe Verde')).toBeVisible();
+  const desistente = await novaPagina(browser);
+  await desistente.goto(link);
+  await desistente.getByLabel('Nome da equipe').fill('Equipe Rosa');
+  await acionar(desistente.getByRole('button', { name: 'Entrar' }));
+  await expect(host.getByText('Equipe Rosa')).toBeVisible();
+  await desistente.close();
+  await expect(host.getByText('Equipe Rosa')).toHaveCount(0);
+  await expect(host.getByText('Equipe Verde')).toBeVisible();
   /* Abriu o link a tempo, mas só aperta "Entrar" depois da largada. */
   const atrasada = await novaPagina(browser);
   await atrasada.goto(link);

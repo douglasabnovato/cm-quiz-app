@@ -1,6 +1,7 @@
 /* sala.test.mjs · regras da tela de criar sala */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createScoreboard } from '../lib/quiz-engine.js';
 import {
   estadoDoBotaoCriar,
   incluirEquipe,
@@ -62,6 +63,15 @@ test('lista de equipes: não repete, ignora o host e retira quem saiu', () => {
   const lista = incluirEquipe(incluirEquipe(incluirEquipe([], azul), azul), { clientId: 'h', nickname: 'Prof', isHost: true });
   assert.deepEqual(lista, [azul]);
   assert.deepEqual(retirarEquipe(lista, 'a'), []);
+});
+
+test('lista de equipes com o que o servidor manda: aparecem todas, sem repetir quem veio pela presença', () => {
+  const placar = createScoreboard();
+  const doServidor = (id, nickname) => structuredClone(placar.addPlayer(id, { nickname }));
+  let lista = incluirEquipe([], { clientId: 'a', nickname: 'Azul' });
+  for (const equipe of [doServidor('a', 'Azul'), doServidor('b', 'Verde'), doServidor('c', 'Rosa')]) lista = incluirEquipe(lista, equipe);
+  assert.deepEqual(lista.map((e) => e.nickname), ['Azul', 'Verde', 'Rosa']);
+  assert.deepEqual(retirarEquipe(lista, 'b').map((e) => e.nickname), ['Azul', 'Rosa']);
 });
 
 test('sessão da página: 32 caracteres, diferente a cada abertura', () => {
