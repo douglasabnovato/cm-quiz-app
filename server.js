@@ -17,7 +17,19 @@ const PORT = Number(process.env.PORT) || 8082;
 const GLOBAL_CHANNEL = 'main-quiz-thread';
 const DIST = path.join(__dirname, 'realtime-quiz/dist');
 const ROOM_CODE = /^[A-Za-z0-9-]{3,40}$/;
+const SESSAO = /^[A-Za-z0-9-]{20,80}$/;
 const META_MODO_LOCAL = '<meta name="quiz-tempo-real" content="local" />';
+
+/*
+ * Identidade do navegador. O front manda um segredo sorteado por ele a cada abertura da página, e o clientId sai do
+ * resumo desse segredo: a mesma página recebe o mesmo clientId ao renovar o token ou reconectar, e quem vê o clientId
+ * de outro na sala não consegue se passar por ele. Sem o segredo, o clientId é sorteado.
+ */
+function clientIdDaSessao(sessao) {
+  if (typeof sessao !== 'string' || !SESSAO.test(sessao)) return `id-${crypto.randomUUID()}`;
+  const h = crypto.createHash('sha256').update(sessao).digest('hex');
+  return `id-${[h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join('-')}`;
+}
 
 /*
  * Permissões mínimas do token do navegador (o worker usa a chave e não passa por aqui).
@@ -44,7 +56,7 @@ function ligarModoLocal(app, hub) {
   app.get('/local/eventos', (req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     const enviar = (evento) => res.write(`data: ${JSON.stringify(evento)}\n\n`);
-    const { conexaoId, clientId } = hub.conectar({ clientId: `id-${crypto.randomUUID()}`, entregar: enviar });
+    const { conexaoId, clientId } = hub.conectar({ clientId: clientIdDaSessao(req.query.sessao), entregar: enviar });
     enviar({ tipo: 'conectado', conexaoId, clientId });
     req.on('close', () => hub.desconectar(conexaoId));
   });
@@ -94,7 +106,7 @@ function createApp({ realtime, registry, hub = null }) {
     if (!realtime) {
       return res.status(503).json({ error: 'Tempo real desligado: o servidor está sem ABLY_API_KEY.' });
     }
-    const clientId = `id-${crypto.randomUUID()}`;
+    const clientId = clientIdDaSessao(req.query.sessao);
     const tokenParams = { clientId, ttl: 60 * 60 * 1000, capability: JSON.stringify(capabilityDoCliente(clientId)) };
     realtime.auth.createTokenRequest(tokenParams, (err, tokenRequest) => {
       if (err) {
@@ -122,6 +134,11 @@ function createApp({ realtime, registry, hub = null }) {
 function generateNewQuizRoom(registry, hostNickname, hostRoomCode, hostClientId, hub = null) {
   if (!ROOM_CODE.test(String(hostRoomCode || ''))) {
     console.warn('Código de sala inválido ignorado');
+    return;
+  }
+  /* O código está no link das equipes: sem esta trava, quem o tem abriria outra worker na mesma sala e derrubaria o jogo. */
+  if (registry.has(hostRoomCode)) {
+    console.warn('Pedido repetido de sala ignorado');
     return;
   }
   const worker = new Worker(path.join(__dirname, 'quiz-room-server.js'), {
@@ -199,5 +216,5 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { createApp, capabilityDoCliente, META_MODO_LOCAL };
+module.exports = { createApp, capabilityDoCliente, clientIdDaSessao, generateNewQuizRoom, META_MODO_LOCAL };
 /* fim de server.js */

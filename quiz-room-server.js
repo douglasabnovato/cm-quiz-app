@@ -6,11 +6,13 @@ const { parentPort, workerData } = require('worker_threads');
 const Ably = require('ably/promises');
 const defaultQuestions = require('./quiz-default-questions');
 const { createScoreboard, normalizeCustomQuestion } = require('./lib/quiz-engine');
-const { criarPrazoDoHost, prazoDoHostMs } = require('./lib/prazo-do-host');
+const { criarPrazoDoHost, prazoDoHostMs, voltaDoHostMs } = require('./lib/prazo-do-host');
 require('dotenv').config();
 
 const START_TIMER_SEC = 5;
 const QUESTION_TIMER_SEC = 30;
+/* Tempo máximo à espera da confirmação das últimas publicações antes de encerrar a thread. */
+const ENVIO_FINAL_MS = 5000;
 
 const roomCode = workerData.hostRoomCode;
 const hostClientId = workerData.hostClientId;
@@ -26,6 +28,11 @@ let hostAdminCh;
 let realtime;
 let prazoDoHost;
 let encerrando = false;
+/* Pergunta atual (-1 antes da primeira) e se ela ainda recebe respostas. */
+let perguntaAtual = -1;
+let perguntaAberta = false;
+/* Publicações ainda sem confirmação do serviço de tempo real. */
+const envios = new Set();
 
 /* Modo local (QUIZ_TEMPO_REAL=local): a worker fala com a central do processo principal pelo parentPort. */
 async function clienteDoModoLocal() {
@@ -57,7 +64,18 @@ async function clienteDoModoLocal() {
   });
 }
 
+/* Publica na sala e guarda a promessa: a thread só encerra depois que as últimas saírem. */
+function publicar(evento, dados) {
+  const envio = Promise.resolve(quizRoomChannel.publish(evento, dados))
+    .catch((erro) => console.error(`Sala ${roomCode}: falha ao publicar ${evento}:`, erro && erro.message))
+    .finally(() => envios.delete(envio));
+  envios.add(envio);
+  return envio;
+}
+
 async function iniciar() {
+  /* Host que não entra na sala no prazo: a sala encerra e sai do /health (#36). Vale também se a conexão nunca abrir. */
+  prazoDoHost = criarPrazoDoHost({ ms: prazoDoHostMs(), aoVencer: forceQuizEnd });
   realtime = workerData.local
     ? await clienteDoModoLocal()
     : new Ably.Realtime({ key: process.env.ABLY_API_KEY, echoMessages: false });
@@ -68,9 +86,7 @@ async function iniciar() {
     subscribeToHostEvents();
     quizRoomChannel.presence.subscribe('enter', handleNewPlayerEntered);
     quizRoomChannel.presence.subscribe('leave', handleExistingPlayerLeft);
-    /* Host que não entra na sala no prazo: a sala encerra e sai do /health (#36). */
-    prazoDoHost = criarPrazoDoHost({ ms: prazoDoHostMs(), aoVencer: forceQuizEnd });
-    quizRoomChannel.publish('thread-ready', { start: true });
+    publicar('thread-ready', { start: true });
   });
 }
 
@@ -81,41 +97,63 @@ function reportRoom() {
   parentPort.postMessage({ roomCode, totalPlayers: scoreboard.playingCount, didQuizStart });
 }
 
-/* Novo jogador ou o host entrou na sala. */
+/* Novo jogador ou o host entrou na sala, ou voltou depois de cair. */
 function handleNewPlayerEntered(player) {
   const data = player.data || {};
   const isHost = player.clientId === hostClientId;
-  if (isHost && prazoDoHost) prazoDoHost.hostEntrou();
-  if (!isHost && didQuizStart) return;
+  if (isHost) prazoDoHost.hostEntrou();
+  const jaEstava = scoreboard.hasPlayer(player.clientId);
+  if (!isHost && didQuizStart && !jaEstava) {
+    /* Entrou depois da largada: avisa a equipe, em vez de deixá-la jogar fora do placar. */
+    publicar('entry-refused', { clientId: player.clientId });
+    return;
+  }
   const newPlayerState = scoreboard.addPlayer(player.clientId, { nickname: data.nickname, avatarColor: data.avatarColor, isHost });
   if (isHost) {
     questions = data.quizType === 'CustomQuiz' && customQuestions.length > 0 ? customQuestions : defaultQuestions;
   } else {
-    playerChannels[player.clientId] = realtime.channels.get(`${roomCode}:player-ch-${player.clientId}`);
-    subscribeToPlayerChannel(playerChannels[player.clientId], player.clientId);
+    if (!playerChannels[player.clientId]) {
+      playerChannels[player.clientId] = realtime.channels.get(`${roomCode}:player-ch-${player.clientId}`);
+      subscribeToPlayerChannel(playerChannels[player.clientId], player.clientId);
+    } else {
+      updateLiveStatsForHost();
+    }
   }
   reportRoom();
-  quizRoomChannel.publish('new-player', { newPlayerState });
+  if (isHost && jaEstava) publicar('host-back', {});
+  else if (!jaEstava) publicar('new-player', { newPlayerState });
 }
 
-/* Jogador saiu; se foi o host, a sala termina. */
+/*
+ * Jogador saiu ou caiu. Antes da largada ele sai da lista; depois dela, os pontos ficam, e ele pode voltar.
+ * O host que cai tem um prazo para voltar; sem ele, a sala termina com o placar.
+ */
 function handleExistingPlayerLeft(player) {
-  scoreboard.removePlayer(player.clientId);
-  if (playerChannels[player.clientId]) {
-    playerChannels[player.clientId].detach();
-    delete playerChannels[player.clientId];
+  if (encerrando || !scoreboard.hasPlayer(player.clientId)) return;
+  if (player.clientId === hostClientId) {
+    scoreboard.markAway(player.clientId);
+    publicar('host-away', {});
+    prazoDoHost = criarPrazoDoHost({ ms: voltaDoHostMs(), aoVencer: forceQuizEnd });
+    return;
+  }
+  if (didQuizStart) {
+    scoreboard.markAway(player.clientId);
+    updateLiveStatsForHost();
+  } else {
+    scoreboard.removePlayer(player.clientId);
+    if (playerChannels[player.clientId]) {
+      playerChannels[player.clientId].detach();
+      delete playerChannels[player.clientId];
+    }
+    publicar('player-left', { clientId: player.clientId });
   }
   reportRoom();
-  if (player.clientId === hostClientId) {
-    quizRoomChannel.publish('host-left', { endQuiz: true });
-    forceQuizEnd();
-  }
 }
 
 /* Publica a contagem regressiva segundo a segundo. */
 async function publishTimer(event, countDownSec) {
   while (countDownSec > 0 && !encerrando) {
-    quizRoomChannel.publish(event, { countDownSec });
+    publicar(event, { countDownSec });
     await new Promise((resolve) => setTimeout(resolve, 1000));
     countDownSec -= 1;
     if (event === 'question-timer' && skipTimer) break;
@@ -137,13 +175,16 @@ function subscribeToHostEvents() {
     if (msg.clientId && msg.clientId !== hostClientId) return;
     const rows = (msg.data && Array.isArray(msg.data.questions)) ? msg.data.questions : [];
     customQuestions = rows.map(normalizeCustomQuestion).filter(Boolean);
+    /* As perguntas chegam depois de o host entrar: valem se o jogo ainda não começou. */
+    if (!didQuizStart && customQuestions.length > 0) questions = customQuestions;
   });
 
   hostAdminCh.subscribe('next-question', (msg) => {
     if (msg.clientId && msg.clientId !== hostClientId) return;
     const newQIndex = Number(msg.data && msg.data.prevQIndex) + 1;
     const lastQIndex = questions.length - 1;
-    if (Number.isInteger(newQIndex) && newQIndex >= 0 && newQIndex <= lastQIndex) {
+    /* Só a seguinte, e só com a atual encerrada: um clique repetido não reabre a pergunta nem zera quem respondeu. */
+    if (!perguntaAberta && newQIndex === perguntaAtual + 1 && newQIndex <= lastQIndex) {
       publishQuestion(newQIndex, newQIndex === lastQIndex);
     }
   });
@@ -154,9 +195,12 @@ function subscribeToHostEvents() {
   });
 }
 
-/* Encerra a sala avisando os jogadores. */
+/* Encerra a sala avisando os jogadores; com o jogo começado, manda também o placar. */
 function forceQuizEnd() {
-  quizRoomChannel.publish('quiz-ending', { quizEnding: true });
+  if (encerrando) return;
+  if (quizRoomChannel) {
+    publicar('quiz-ending', { quizEnding: true, leaderboard: perguntaAtual >= 0 ? scoreboard.leaderboard() : null });
+  }
   killWorkerThread();
 }
 
@@ -164,8 +208,11 @@ function forceQuizEnd() {
 async function publishQuestion(qIndex, isLast) {
   const current = questions[qIndex];
   if (!current || encerrando) return;
+  perguntaAtual = qIndex;
+  perguntaAberta = true;
+  skipTimer = false;
   scoreboard.openQuestion(qIndex);
-  await quizRoomChannel.publish('new-question', {
+  await publicar('new-question', {
     numAnswered: 0,
     numPlaying: scoreboard.playingCount,
     questionNumber: qIndex + 1,
@@ -175,11 +222,12 @@ async function publishQuestion(qIndex, isLast) {
     showImg: current.showImg,
     imgLink: current.pic,
   });
-  skipTimer = false;
   await publishTimer('question-timer', QUESTION_TIMER_SEC);
+  if (encerrando) return;
   scoreboard.closeQuestion();
-  await quizRoomChannel.publish('correct-answer', { questionNumber: qIndex + 1, correctAnswerIndex: current.correct });
-  quizRoomChannel.publish('full-leaderboard', { leaderboard: scoreboard.leaderboard() });
+  await publicar('correct-answer', { questionNumber: qIndex + 1, correctAnswerIndex: current.correct });
+  publicar('full-leaderboard', { leaderboard: scoreboard.leaderboard() });
+  perguntaAberta = false;
   if (isLast) killWorkerThread();
 }
 
@@ -199,7 +247,7 @@ function subscribeToPlayerChannel(playerChannel, playerId) {
 function updateLiveStatsForHost() {
   const numAnswered = scoreboard.answeredCount;
   const numPlaying = scoreboard.playingCount;
-  quizRoomChannel.publish('live-stats-update', { numAnswered, numPlaying });
+  publicar('live-stats-update', { numAnswered, numPlaying });
   if (numPlaying > 0 && numAnswered >= numPlaying) skipTimer = true;
 }
 
@@ -207,13 +255,15 @@ function updateLiveStatsForHost() {
 async function killWorkerThread() {
   if (encerrando) return;
   encerrando = true;
+  /* process.exit descarta o que ainda não saiu: espera a confirmação, com limite. */
+  await Promise.race([Promise.all(envios), new Promise((resolve) => setTimeout(resolve, ENVIO_FINAL_MS))]);
   Object.values(playerChannels).forEach((channel) => channel.detach());
   if (hostAdminCh) hostAdminCh.detach();
   if (quizRoomChannel) quizRoomChannel.detach();
   /* No modo local as ações saem em fila: espera a última chegar à central antes de encerrar a thread. */
-  if (realtime.esvaziar) await realtime.esvaziar();
+  if (realtime && realtime.esvaziar) await realtime.esvaziar();
   parentPort.postMessage({ killWorker: true, roomCode, totalPlayers: scoreboard.playingCount });
-  realtime.close();
+  if (realtime) realtime.close();
   process.exit(0);
 }
 /* fim de quiz-room-server.js */
