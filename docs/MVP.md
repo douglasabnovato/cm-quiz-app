@@ -42,6 +42,7 @@ Modo local sem Ably e teste do jogo completo no navegador, com axe nas telas ao 
 
 ## Histórico
 
+- 25/12/2026, 21h20: correções compatíveis nos 2 `package-lock.json`, só na branch de trabalho; os alertas só fecham quando isso chegar à `main`. O `axios` (nº 20) ficou de fora, porque muda o `realtime-quiz/dist` e pede um build. Nenhum critério muda.
 - 25/12/2026: 8 alertas abertos, 4 de produção, com o nº 19 e o nº 20. Nenhum critério muda.
 - 21/12/2026: 6 alertas abertos do Dependabot sem decisão (2 de produção e 4 de desenvolvimento). Critério 9: Atende → Parcial. Resumo: 10 → 9 de 10; Finalizado: sim → não.
 - 12/12/2026: o critério 6 cita também o run 44526374791 da `main` (PR #44, 19/11/2026), e a seção Publicação do README cita o cabeçalho `x-render-routing: no-server` (PR #49, #46). Situação e resumo sem mudança.

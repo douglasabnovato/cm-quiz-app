@@ -10,6 +10,10 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 |---|---|
 | <img src="docs/img/tela-host.jpg" alt="Tela inicial do host, com o banner do Desafio Global do Conhecimento e o botão Configurar o Quiz Mundo CM" width="480"> | <img src="docs/img/tela-equipe.jpg" alt="Tela da equipe no celular, com o campo Nome da equipe preenchido e o botão Entrar" width="200"> |
 
+> **Ainda fora do ar.** Para ver, rode no computador (seção "Como rodar"); no modo local não precisa de conta nem de chave. A publicação espera decisão ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16)).
+
+Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/cm-quiz-app/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md).
+
 ## Como funciona
 
 1. O host abre `/`, escreve o nome e cria a sala.
@@ -19,44 +23,12 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha para novas equipes.
 
-## Estado e próximos passos (revisto em 11/12/2026)
-
-**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](docs/MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial. Em 25/12/2026 são 8 alertas abertos do Dependabot sem decisão (4 de produção e 4 de desenvolvimento). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
-
-**O que foi feito**
-- 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na `main` desde 19/11 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44)):
-  - modo local do tempo real (`QUIZ_TEMPO_REAL=local`), sem conta nem chave (#31);
-  - teste no navegador do jogo completo, com axe nas telas ao vivo e uma resposta só pelo teclado;
-  - títulos e contraste corrigidos na pergunta, na resposta, no placar e no fim do quiz;
-  - a sala cujo host não entra em 60 s encerra e sai do `/health` (#36).
-- 16/11/2026, [PR #30](https://github.com/douglasabnovato/cm-quiz-app/pull/30), na `main` desde 16/11:
-  - teste no navegador com Playwright e axe no CI (job `e2e`): telas do host e da equipe, teclado, falhas e celular;
-  - telas em português, com `lang="pt-BR"`, rótulos nos campos e um `h1` por tela;
-  - sem tempo real, o botão "Criar meu Quiz" explica o motivo; a sala que não fica pronta em 20 s avisa e libera o botão;
-  - falha ao conferir a sala da equipe vira aviso com "Conferir a sala de novo";
-  - Vite 7 no front: `npm audit` sem alertas, também nas dependências de desenvolvimento.
-- 09/11/2026, [PR #22](https://github.com/douglasabnovato/cm-quiz-app/pull/22): front em Vue 3 e token do Ably com permissões por canal.
-- 06/11/2026, [PR #20](https://github.com/douglasabnovato/cm-quiz-app/pull/20): o servidor sobe sem a chave do Ably e avisa na tela.
-
-**O que queremos fazer**
-- [#45](https://github.com/douglasabnovato/cm-quiz-app/issues/45) Conferir o jogo na largura de celular com o axe.
-- [#35](https://github.com/douglasabnovato/cm-quiz-app/issues/35) Atualizar o servidor para Express 5 e Ably 2, com o teste do jogo completo como prova.
-- [#14](https://github.com/douglasabnovato/cm-quiz-app/issues/14) Chave do Ably para demonstrar o jogo com o serviço real (responsável).
-- [#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16) e [#32](https://github.com/douglasabnovato/cm-quiz-app/issues/32): publicar no Render e exigir o `e2e` na `main` (responsável).
-
-**Onde está a documentação**
-- [docs/MVP.md](docs/MVP.md): critérios, evidências e hipótese.
-- [docs/PLANO-DE-ACAO.md](docs/PLANO-DE-ACAO.md): plano de cada ciclo, com pesquisa e fontes.
-- [docs/ARQUITETURA.md](docs/ARQUITETURA.md): C4, contratos, canais e permissões do token.
-- [docs/DEPLOY.md](docs/DEPLOY.md): publicação no Render, passo a passo.
-- [docs/ORIGINAL.md](docs/ORIGINAL.md) e [TUTORIAL.md](TUTORIAL.md): documentação do projeto original, em inglês.
-
 ## Como rodar
 
 Requer Node 20.19 ou mais novo. Para o jogo ao vivo, uma conta gratuita na [Ably](https://ably.com); sem a chave, as telas abrem e avisam que o jogo ao vivo está desligado.
 
 ```sh
-npm install
+npm ci
 cp .env.example .env        # preencha ABLY_API_KEY
 npm run build:front         # gera realtime-quiz/dist (Vite)
 npm start                   # http://localhost:8082
