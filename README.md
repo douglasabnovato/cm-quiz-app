@@ -12,7 +12,7 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 > **Ainda fora do ar.** Para ver, rode no computador (seção "Como rodar"); no modo local não precisa de conta nem de chave. A publicação espera decisão ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16)).
 
-Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/cm-quiz-app/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md).
+Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/cm-quiz-app/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md). Documentação: [arquitetura](docs/ARQUITETURA.md), [plano de ação](docs/PLANO-DE-ACAO.md) e [publicação](docs/DEPLOY.md).
 
 ## Como funciona
 
