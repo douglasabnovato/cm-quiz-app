@@ -4,7 +4,7 @@ Trechos que saíram do README em 25/12/2026, sem mudança no texto. O estado atu
 
 ## Estado e próximos passos (revisto em 11/12/2026)
 
-**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial. Em 25/12/2026 são 8 alertas abertos do Dependabot sem decisão (4 de produção e 4 de desenvolvimento). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
+**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial. O lock desta versão corrige 7 dos 8 alertas abertos do Dependabot; fica o nº 20 (`axios`, médio, de produção). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
 
 **O que foi feito**
 - 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na `main` desde 19/11 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44)):
