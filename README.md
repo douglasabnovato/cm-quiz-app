@@ -8,7 +8,9 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 | Tela do host (computador) | Tela da equipe (celular) |
 |---|---|
-| <img src="docs/img/tela-host.jpg" alt="Tela inicial do host, com o banner do Desafio Global do Conhecimento e o botão Configurar o Quiz Mundo CM" width="480"> | <img src="docs/img/tela-equipe.jpg" alt="Tela da equipe no celular, com o campo Nome da equipe preenchido e o botão Entrar" width="200"> |
+| <img src="docs/img/tela-host-2026-12-26.png" alt="Tela inicial do host no computador, com o banner do Desafio Global do Conhecimento e o texto de boas-vindas" width="480"> | <img src="docs/img/tela-equipe.jpg" alt="Tela da equipe no celular, com o campo Nome da equipe preenchido e o botão Entrar" width="200"> |
+
+<sub>Tela do host: 26/12/2026, da versão deste README rodando no computador. Tela da equipe: anterior.</sub>
 
 > **Ainda fora do ar.** Para ver, rode no computador (seção "Como rodar"); no modo local não precisa de conta nem de chave. A publicação espera decisão ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16)).
 
