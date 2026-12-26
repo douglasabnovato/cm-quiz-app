@@ -1,6 +1,6 @@
 <template>
   <div>
-    <div v-if="!showQuestions" class="player-home card">
+    <div v-if="!showQuestions && !didHostForceQuizEnd" class="player-home card">
       <div class="img-header">
         <a href="http://www.depa.eb.mil.br/" target="_blank">
           <img src="./assets/cm-1.png" class="card-img-top" alt="5º Desafio Global do Conhecimento" />
@@ -20,7 +20,7 @@
         </button>
       </div>
       <div v-else-if="!isRoomClosed" class="card-body">
-        <h1 class="card-title h5">Vamooo {{ myNickname }}!</h1>
+        <h1 class="card-title h5">{{ didPlayerEnterRoom ? `Vamos, ${myNickname}!` : 'Entre no quiz' }}</h1>
         <template v-if="!didPlayerEnterRoom">
           <label for="nome-da-equipe" class="rotulo-nome">Nome da equipe</label>
           <p id="ajuda-nome-da-equipe" class="card-text">Insira o nome da sua equipe para identificarmos</p>
@@ -31,6 +31,7 @@
               aria-describedby="ajuda-nome-da-equipe"
               :aria-invalid="erroNome ? 'true' : null"
               v-model="myNickname"
+              :maxlength="maximoDoNome"
               @keyup.enter="enterRoomWithNickname()"
             />
             <button
@@ -68,8 +69,11 @@
       <div class="card-footer text-muted div-black">
       </div>
     </div>
+    <p v-if="hostFora && !showFinalScreen && !didHostForceQuizEnd" class="alert alert-warning" role="status">
+      O host perdeu a conexão. Se ele não voltar em 30 segundos, o quiz termina com o placar atual.
+    </p>
     <Question
-      v-if="showQuestions && !showAnswer"
+      v-if="showQuestions && !showAnswer && !didHostForceQuizEnd"
       :newQuestion="newQuestion"
       :newChoices="newChoices"
       :newQuestionNumber="newQuestionNumber"
@@ -83,18 +87,18 @@
       @player-answer="playerAnswer($event)"
     ></Question>
     <Answer
-      v-if="showAnswer"
+      v-if="showAnswer && !didHostForceQuizEnd"
       :correctAnswer="newChoices[correctAnswerIndex]"
       :didAnswerCorrectly="didAnswerCorrectly"
       :isAdminView="false"
     ></Answer>
     <Leaderboard
-      v-if="showAnswer && !showFinalScreen"
+      v-if="showAnswer && !showFinalScreen && !didHostForceQuizEnd"
       :leaderboard="leaderboard"
       :finalScreen="false"
       :isPlayer="true"
     ></Leaderboard>
-    <div class="live-stats" v-if="!showAnswer && showQuestions">
+    <div class="live-stats" v-if="!showAnswer && showQuestions && !didHostForceQuizEnd">
       <LiveStats
         :numAnswered="numAnswered"
         :numPlaying="numPlaying"
@@ -102,12 +106,12 @@
     </div>
     <template v-if="didHostForceQuizEnd">
       <div class="alert alert-danger alert-quiz-ended" role="alert">
-        Este quiz terminou. <br />O host encerrou o quiz ou saiu. Peça
-        um link novo ao host.
+        <h1 class="h4">Este quiz terminou.</h1>
+        O host encerrou o quiz ou saiu. Para jogar de novo, peça um link novo ao host.
       </div>
     </template>
     <template v-if="showFinalScreen">
-      <div class="quiz-end-player">
+      <div v-if="!didHostForceQuizEnd" class="quiz-end-player">
         O quiz terminou
       </div>
       <div>
@@ -130,7 +134,7 @@ import Leaderboard from '../common/Leaderboard.vue';
 
 import axios from 'axios';
 import { markRaw } from 'vue';
-import { nomeValido } from '../../sala.js';
+import { MAXIMO_DO_NOME, incluirEquipe, nomeValido, retirarEquipe } from '../../sala.js';
 export default {
   name: 'WaitingArea',
   /* tempoRealDesligado vem do App para todas as rotas; declarada para não virar atributo no HTML. */
@@ -148,6 +152,8 @@ export default {
       conferindoSala: true,
       falhaNaSala: false,
       erroNome: null,
+      maximoDoNome: MAXIMO_DO_NOME,
+      hostFora: false,
       quizRoomCode: null,
       myQuizRoomCh: null,
       myInputCh: null,
@@ -186,6 +192,18 @@ export default {
       this.myQuizRoomCh.subscribe('new-player', msg => {
         this.handleNewPlayerEntered(msg);
       });
+      this.myQuizRoomCh.subscribe('player-left', msg => {
+        this.onlinePlayersArr = retirarEquipe(this.onlinePlayersArr, msg.data.clientId);
+      });
+      this.myQuizRoomCh.subscribe('entry-refused', msg => {
+        if (msg.data.clientId === this.realtime.auth.clientId) this.sairPorAtraso();
+      });
+      this.myQuizRoomCh.subscribe('host-away', () => {
+        this.hostFora = true;
+      });
+      this.myQuizRoomCh.subscribe('host-back', () => {
+        this.hostFora = false;
+      });
       this.myQuizRoomCh.subscribe('start-quiz-timer', msg => {
         this.didHostStartGame = true;
         this.timer = msg.data.countDownSec;
@@ -202,8 +220,8 @@ export default {
       this.myQuizRoomCh.subscribe('correct-answer', msg => {
         this.handleCorrectAnswerReceived(msg);
       });
-      this.myQuizRoomCh.subscribe('quiz-ending', () => {
-        this.handleQuizEnding();
+      this.myQuizRoomCh.subscribe('quiz-ending', msg => {
+        this.handleQuizEnding(msg);
       });
       this.myQuizRoomCh.subscribe('live-stats-update', msg => {
         this.numAnswered = msg.data.numAnswered;
@@ -214,12 +232,17 @@ export default {
       });
     },
     handleNewPlayerEntered(msg) {
-      let { clientId, nickname, avatarColor } = msg.data.newPlayerState;
-      this.onlinePlayersArr.push({
-        clientId,
-        nickname,
-        avatarColor
-      });
+      const equipe = msg.data.newPlayerState;
+      if (equipe.isHost) this.hostNickname = equipe.nickname;
+      this.onlinePlayersArr = incluirEquipe(this.onlinePlayersArr, equipe);
+    },
+    /* O quiz começou entre abrir a página e apertar "Entrar": mostra a sala fechada, em vez de jogar fora do placar. */
+    sairPorAtraso() {
+      this.myQuizRoomCh.unsubscribe();
+      this.myQuizRoomCh.presence.leave();
+      this.didPlayerEnterRoom = false;
+      this.showQuestions = false;
+      this.isRoomClosed = true;
     },
     handleNewQuestionReceived(msg) {
       this.showQuestions = true;
@@ -250,8 +273,12 @@ export default {
         this.showFinalScreen = true;
       }
     },
-    handleQuizEnding() {
+    handleQuizEnding(msg) {
       this.didHostForceQuizEnd = true;
+      if (msg.data && msg.data.leaderboard) {
+        this.leaderboard = msg.data.leaderboard;
+        this.showFinalScreen = true;
+      }
     },
     setUpMyChannel() {
       /* O clientId só existe depois do token; o canal de respostas depende dele (permissão por clientId). */
@@ -289,6 +316,9 @@ export default {
         return;
       }
       this.erroNome = null;
+      this.myNickname = this.myNickname.trim();
+      /* Ouvir antes de entrar: a sala pode responder na hora. */
+      this.subscribeToQuizRoomChEvents();
       this.myQuizRoomCh.presence.enter({
         nickname: this.myNickname,
         avatarColor: this.myAvatarColor,
@@ -296,7 +326,6 @@ export default {
       });
       this.didPlayerEnterRoom = true;
       this.getExistingPresenceSet();
-      this.subscribeToQuizRoomChEvents();
       this.setUpMyChannel();
     },
     getExistingPresenceSet() {
@@ -305,11 +334,11 @@ export default {
           for (let i = 0; i < players.length; i++) {
             let { nickname, avatarColor, isHost } = players[i].data;
             if (!isHost) {
-              this.onlinePlayersArr.push({
+              this.onlinePlayersArr = incluirEquipe(this.onlinePlayersArr, {
                 clientId: players[i].clientId,
-                nickname: nickname,
-                avatarColor: avatarColor,
-                isHost: isHost
+                nickname,
+                avatarColor,
+                isHost
               });
             } else {
               this.hostNickname = nickname;
@@ -380,6 +409,7 @@ export default {
 }
 
 button {
+  min-height: 44px;
   background: rgba(43, 107, 79);
   background: linear-gradient(90deg,
       rgba(43, 107, 79, 1) 75%,
@@ -432,7 +462,7 @@ button:active {
   font-size: 2rem;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .player-home {
     margin: 0px auto;
     text-align: center;

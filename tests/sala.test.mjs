@@ -3,7 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   estadoDoBotaoCriar,
+  incluirEquipe,
+  linkDeConvite,
   nomeValido,
+  novaSessao,
+  retirarEquipe,
   PRAZO_DA_SALA_MS,
   TEXTO_CONFERINDO,
   TEXTO_SALA_NAO_FICOU_PRONTA,
@@ -47,5 +51,21 @@ test('nome: vazio, só espaços ou ausente não vale', () => {
 
 test('o aviso de prazo usa o mesmo número do prazo', () => {
   assert.ok(TEXTO_SALA_NAO_FICOU_PRONTA.includes(`${PRAZO_DA_SALA_MS / 1000} segundos`));
+});
+
+test('link de convite sai do endereço do site, sem os parâmetros da página do host', () => {
+  assert.equal(linkDeConvite(new URL('https://quiz.exemplo/?utm=x#topo').origin, 'room-1'), 'https://quiz.exemplo/play?quizCode=room-1');
+});
+
+test('lista de equipes: não repete, ignora o host e retira quem saiu', () => {
+  const azul = { clientId: 'a', nickname: 'Azul' };
+  const lista = incluirEquipe(incluirEquipe(incluirEquipe([], azul), azul), { clientId: 'h', nickname: 'Prof', isHost: true });
+  assert.deepEqual(lista, [azul]);
+  assert.deepEqual(retirarEquipe(lista, 'a'), []);
+});
+
+test('sessão da página: 32 caracteres, diferente a cada abertura', () => {
+  assert.match(novaSessao(), /^[0-9a-f]{32}$/);
+  assert.notEqual(novaSessao(), novaSessao());
 });
 /* fim de sala.test.mjs */

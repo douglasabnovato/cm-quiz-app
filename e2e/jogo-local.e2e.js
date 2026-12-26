@@ -88,6 +88,10 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     equipes.push(pagina);
   }
   const [azul, verde] = equipes;
+  /* Abriu o link a tempo, mas só aperta "Entrar" depois da largada. */
+  const atrasada = await novaPagina(browser);
+  await atrasada.goto(link);
+  await atrasada.getByLabel('Nome da equipe').fill('Equipe Atrasada');
   await expect(azul.getByText('Professora')).toBeVisible();
   await telaCerta(host);
   await telaCerta(azul);
@@ -99,7 +103,11 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     const errada = pergunta.choices[(pergunta.correct + 1) % pergunta.choices.length];
     await expect(azul.getByRole('heading', { name: pergunta.question })).toBeVisible({ timeout: 15_000 });
     await expect(host.getByText(`Pergunta ${indice + 1}`)).toBeVisible();
-    if (indice === 0) await telaCerta(azul);
+    if (indice === 0) {
+      await telaCerta(azul);
+      await acionar(atrasada.getByRole('button', { name: 'Entrar' }));
+      await expect(atrasada.getByRole('heading', { name: 'Sala indisponível' })).toBeVisible();
+    }
 
     const botaoCerto = azul.getByRole('button', { name: certa, exact: true });
     if (indice === 1) {
@@ -111,6 +119,7 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
       await acionar(botaoCerto);
     }
     await expect(azul.getByText('Resposta enviada')).toBeVisible();
+    if (indice === 0) await telaCerta(azul);
     await acionar(verde.getByRole('button', { name: errada, exact: true }));
 
     await expect(azul.getByText('Resposta certa')).toBeVisible();
@@ -126,6 +135,10 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
     }
   }
 
+  /* A resposta da última pergunta aparece na tela projetada antes do placar final. */
+  const ultima = perguntas[perguntas.length - 1];
+  await expect(host.getByRole('heading', { name: ultima.choices[ultima.correct], exact: true })).toBeVisible();
+  await host.getByRole('button', { name: 'Ver o placar final' }).click();
   await expect(host.getByRole('heading', { name: /Parabéns às equipes vencedoras/ })).toBeVisible();
   for (const pagina of [host, azul, verde]) {
     const placar = pagina.locator('.placar', { has: pagina.getByRole('heading', { name: 'Placar final' }) });
@@ -137,6 +150,30 @@ test('host cria a sala, duas equipes respondem e todos veem o placar final', asy
   await telaCerta(host);
   await telaCerta(azul);
   await telaCerta(verde);
+});
+
+test('host encerra antes do fim: as equipes veem o placar', async ({ browser, baseURL }) => {
+  const host = await novaPagina(browser, TELA_DO_HOST);
+  /* Parâmetro na página do host: o link de convite não pode carregar isso. */
+  await host.goto(`${baseURL}/?origem=teste`);
+  await host.getByRole('button', { name: 'Configurar o Quiz Mundo CM' }).click();
+  await host.getByLabel('Nome do host').fill('Professora');
+  await host.getByRole('button', { name: 'Criar meu Quiz' }).click();
+  const link = await host.getByLabel('Link de convite').inputValue();
+  expect(link).toMatch(/^http:\/\/localhost:\d+\/play\?quizCode=room-[a-z0-9]+$/);
+  const equipe = await novaPagina(browser);
+  await equipe.goto(link);
+  await equipe.getByLabel('Nome da equipe').fill('Equipe Azul');
+  await equipe.getByRole('button', { name: 'Entrar' }).click();
+  await expect(host.getByText('Equipe Azul')).toBeVisible();
+  await host.getByRole('button', { name: 'Começar o quiz' }).click();
+  const certa = equipe.getByRole('button', { name: perguntas[0].choices[perguntas[0].correct], exact: true });
+  await expect(certa).toBeVisible({ timeout: 15_000 });
+  await certa.click();
+  await host.getByRole('button', { name: 'Encerrar o quiz e mostrar o placar' }).click();
+  await expect(equipe.getByRole('heading', { name: 'Este quiz terminou.' })).toBeVisible();
+  await expect(equipe.locator('.placar li').first()).toContainText('Equipe Azul');
+  await telaCerta(equipe);
 });
 
 test('sala cujo host não entra no prazo encerra e sai do /health', async ({ request, baseURL }) => {

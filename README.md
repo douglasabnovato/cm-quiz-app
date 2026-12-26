@@ -19,9 +19,11 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha para novas equipes.
 
+Se a conexão de uma equipe cair no meio do jogo, ela volta com os mesmos pontos, desde que a página continue aberta. Se a do host cair, ele tem 30 segundos para voltar; passado esse tempo, o quiz termina com o placar atual.
+
 ## Estado e próximos passos (revisto em 11/12/2026)
 
-**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](docs/MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial: 6 alertas abertos do Dependabot sem decisão (2 de produção e 4 de desenvolvimento). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
+**Critérios do MVP:** 9 de 10 aplicáveis atendidos, **finalizado: não** ([docs/MVP.md](docs/MVP.md)). Em 21/12/2026, o critério 9 voltou a Parcial: alertas do Dependabot sem decisão. Em 26/12/2026 são 8: 4 de produção (`ws` em dois lugares, `http-cache-semantics` e `axios`) e 4 de desenvolvimento (`cross-spawn`). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). O ciclo de 18/11/2026 entrou na `main` em 19/11/2026 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44), commit `e06392a`, [run 44526374791](https://github.com/douglasabnovato/cm-quiz-app/actions/runs/44526374791) verde).
 
 **O que foi feito**
 - 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na `main` desde 19/11 ([PR #44](https://github.com/douglasabnovato/cm-quiz-app/pull/44)):

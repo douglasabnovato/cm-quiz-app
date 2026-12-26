@@ -1,7 +1,7 @@
 <template>
   <div class="card" :class="viewType">
     <div class="card-header">Pergunta {{ newQuestionNumber }}</div>
-    <h1 class="question-div card-title h2">{{ newQuestion }}</h1>
+    <h1 ref="titulo" tabindex="-1" class="question-div card-title h2">{{ newQuestion }}</h1>
     <div class="img-div" v-if="showImg">
       <img
         :src="questionImgLink"
@@ -31,8 +31,8 @@
           {{ choice }}
         </div>
       </div>
-      <div class="submitted-msg" v-if="answerSubmitted">
-        <p class="h5">
+      <div class="submitted-msg" role="status">
+        <p v-if="answerSubmitted" class="h5">
           Resposta enviada. Esperando as outras equipes responderem…
         </p>
       </div>
@@ -85,10 +85,16 @@ export default {
           : 'questions-card-player'
     };
   },
+  /* Na equipe, cada pergunta abre a tela de novo: o foco vai ao título, para o leitor de tela anunciar. */
+  mounted() {
+    if (!this.isAdminView) this.$refs.titulo.focus();
+  },
   methods: {
     sendMyAnswer(choice, index) {
       if (!this.isAdminView) {
         this.answerSubmitted = true;
+        /* O botão que tinha o foco some: o foco volta ao título. */
+        this.$refs.titulo.focus();
         this.$emit('player-answer', {
           questionIndex: this.newQuestionNumber - 1,
           playerAnswerIndex: index
@@ -118,8 +124,13 @@ export default {
 }
 
 .question-div {
-  max-height: 200px;
   margin: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* O título só recebe foco pelo programa, nunca pelo Tab. */
+.question-div:focus {
+  outline: none;
 }
 
 .img-div {
@@ -139,14 +150,17 @@ export default {
 
 .choice-btn {
   flex: 0 46%;
-  height: 60px;
+  min-height: 60px;
   margin: 2%;
 }
 
 .choice-div {
   flex: 0 46%;
-  height: 60px;
-  line-height: 60px;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
   margin: 2%;
   border: thin solid gray;
 }
@@ -154,10 +168,10 @@ export default {
 .submitted-msg {
   text-align: center;
   margin: 0px auto;
-  color: gray;
+  color: #595959;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .questions-card-player {
     width: 90%;
     margin: 10px auto;
@@ -165,9 +179,8 @@ export default {
   }
 
   .question-div {
-    max-height: 100px;
     margin: 20px;
-    font-size: 15px;
+    font-size: 1.125rem;
   }
 
   .img-div {
@@ -184,21 +197,21 @@ export default {
   }
 
   .choice-btn {
-    width: 100%;
-    height: 60px;
+    width: 96%;
+    min-height: 60px;
     margin: 2%;
   }
 
   .choice-div {
-    width: 100%;
-    height: 60px;
+    width: 96%;
+    min-height: 60px;
     margin: 2%;
     border: gray;
   }
   .submitted-msg {
     text-align: center;
     margin: 0px auto;
-    color: gray;
+    color: #595959;
   }
 }
 </style>

@@ -9,7 +9,7 @@
       <div class="card-body home-text">
         <h1 class="card-title h5">Bem-vindo ao 5º Desafio Global do Conhecimento!</h1>
         <p class="card-text">
-          Vamos criar nosso quiz do 5º Desafio Mundial do Conhecimento.
+          Vamos criar nosso quiz do 5º Desafio Global do Conhecimento.
           Teremos um host para acompanhar as questões e estatísticas das equipes participantes.
           Jogo acontece ao vivo com as pontuações e respostas das equipes.
         </p>
@@ -66,6 +66,9 @@ export default {
     CreateQuizRoom
   },
   methods: {
+    lerLargura() {
+      this.windowWidth = window.innerWidth;
+    },
     setQuizType(type) {
       this.isTypeChosen = true;
       this.quizType = type;
@@ -73,6 +76,13 @@ export default {
     showHome() {
       this.isTypeChosen = false;
     }
+  },
+  /* A largura muda ao girar o celular ou ao redimensionar a janela. */
+  mounted() {
+    window.addEventListener('resize', this.lerLargura);
+  },
+  beforeUnmount() {
+    window.removeEventListener('resize', this.lerLargura);
   },
   computed: {
     isSmallWidth() {
@@ -129,7 +139,7 @@ button:hover {
   color: #b00020;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .host-home {
     margin: 0px auto;
     text-align: center;

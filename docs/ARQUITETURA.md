@@ -41,7 +41,8 @@ lib/quiz-engine.js        normalizeCustomQuestion, createScoreboard (puro)
 lib/room-registry.js      createRoomRegistry, applyWorkerMessage (puro)
 tests/quiz.test.js        node:test + supertest (regras e rotas)
 tests/conexao.test.mjs    avisos de conexão do front
-tests/sala.test.mjs       regra do botão de criar sala
+tests/sala.test.mjs       regras da tela de criar sala
+tests/sala-worker.test.js worker da sala no modo local: queda, volta, atraso e placar
 e2e/telas.e2e.js          Playwright + axe: telas sem chave do Ably (job e2e do CI)
 realtime-quiz/            front Vue 3 (Vite 7); src/conexao.js e src/sala.js são regras puras
 ```
@@ -61,7 +62,7 @@ O `realtime-quiz/dist` é versionado e servido pelo `server.js`. O CI recompila 
 | Rota | Resposta |
 |---|---|
 | `GET /health` | `200 {status:"ok", rooms, ...}` |
-| `GET /auth` | `200` token Ably (clientId `randomUUID`, TTL 1 h, permissões por canal) · `502` se a Ably falhar · `503` sem chave |
+| `GET /auth` | `200` token Ably (clientId sorteado ou, com `?sessao=`, tirado do resumo da sessão da página; TTL 1 h, permissões por canal) · `502` se a Ably falhar · `503` sem chave |
 | `GET /checkRoomStatus?quizCode=` | `200 {isRoomClosed}` · `400` código fora do padrão |
 | `GET /`, `GET /play` | `index.html` do build |
 
@@ -71,6 +72,8 @@ O `realtime-quiz/dist` é versionado e servido pelo `server.js`. O CI recompila 
 - **ADR-002 — Regras puras em `lib/`.** Pontuação e registro sem Ably e sem thread, testáveis em milissegundos.
 - **ADR-003 — `createApp` injetável e `main()` só quando executado direto.** Permite testar rotas com supertest usando uma Ably falsa.
 - **ADR-004 — Migração Vue 2 → Vue 3/Vite adiada.** Vue 2 está EOL; migração é um projeto próprio (reescrita de 9 componentes). Registrado como risco.
+
+- **ADR-005 — Mesmo `clientId` durante a página aberta (26/12/2026).** O front sorteia um segredo ao abrir e o manda no `/auth`; o servidor devolve um `clientId` tirado do resumo dele. Assim a renovação do token (1 h) e a reconexão não trocam a identidade, e a equipe mantém os pontos. O segredo não é guardado no navegador: recarregar a página cria outra equipe.
 
 ## 6. Fora do escopo
 

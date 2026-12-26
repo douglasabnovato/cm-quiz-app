@@ -1,8 +1,8 @@
 <template>
   <div>
     <div v-if="didHostStartGame">
-      <h1>O quiz começa em</h1>
-      <h1 class="display-3">{{ timer }}</h1>
+      <p class="h1">O quiz começa em</p>
+      <p class="display-3">{{ timer }}</p>
     </div>
     As equipes aparecem aqui assim que entrarem
     <div class="online-players">
@@ -42,10 +42,10 @@ export default {
 }
 
 .player-avatar {
-  width: 70px;
-  height: 70px;
-  max-width: 70px;
-  max-height: 70px;
+  width: 90px;
+  min-height: 70px;
+  margin: 0 4px;
+  overflow-wrap: anywhere;
 }
 
 button {
@@ -67,7 +67,7 @@ button:hover {
   border: 1px solid #e40000;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .online-players {
     display: flex;
     align-items: center;

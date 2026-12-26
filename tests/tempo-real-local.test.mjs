@@ -130,6 +130,34 @@ test('depois de reconectar, os canais com ouvintes voltam a receber', async () =
   assert.equal(equipe.auth.clientId, 'equipe-2');
 });
 
+test('depois de reconectar, quem estava na presença entra de novo; quem tinha saído, não', async () => {
+  const hub = createHub();
+  let conexaoId;
+  let aoEvento;
+  let aoMudarEstado;
+  const ligar = () => {
+    ({ conexaoId } = hub.conectar({ clientId: 'azul', entregar: (evento) => aoEvento(evento) }));
+    aoEvento({ tipo: 'conectado', clientId: 'azul' });
+  };
+  const equipe = criarClienteLocal({
+    conectar(evento, estado) {
+      [aoEvento, aoMudarEstado] = [evento, estado];
+      ligar();
+    },
+    executar: async (acao) => hub.executar(conexaoId, acao),
+  });
+  await equipe.channels.get('sala:primary').presence.enter({ nickname: 'Azul' });
+  await equipe.channels.get('outra:primary').presence.enter({ nickname: 'Azul' });
+  await equipe.channels.get('outra:primary').presence.leave();
+  hub.desconectar(conexaoId);
+  aoMudarEstado('disconnected');
+  ligar();
+  await equipe.esvaziar();
+  const membros = (canal) => hub.executar(conexaoId, { op: 'membros', canal });
+  assert.deepEqual(membros('sala:primary'), [{ clientId: 'azul', data: { nickname: 'Azul' } }]);
+  assert.deepEqual(membros('outra:primary'), []);
+});
+
 test('a central recusa canal inválido, ação desconhecida e conexão que não existe', () => {
   const hub = createHub();
   const { conexaoId } = hub.conectar({ clientId: 'c', entregar: () => {} });

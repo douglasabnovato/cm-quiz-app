@@ -1,5 +1,5 @@
 <template>
-  <div class="card alert answer-div answer-card" :class="cardColorClass">
+  <div class="card alert answer-div answer-card" :class="cardColorClass" :role="isAdminView ? null : 'alert'">
     <div class="answer-eval" v-if="!isAdminView">
       <i
         class="fas"
@@ -55,15 +55,15 @@ export default {
   gap: 10px;
 }
 .answer-div {
-  max-height: 200px;
   padding: 10px;
 }
 
 .answer-text {
   margin: 20px;
+  overflow-wrap: anywhere;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .answer-card {
     width: 90%;
     margin: 20px auto;
