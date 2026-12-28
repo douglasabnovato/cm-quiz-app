@@ -55,7 +55,7 @@ export function criarClienteLocal(transporte, { autoConnect = true } = {}) {
       cliente.auth.clientId = evento.clientId;
       liberar();
       /* Na reconexão a central não lembra a conexão antiga: os canais com ouvintes se anexam de novo.
-         A presença não volta sozinha (o clientId é outro); a tela avisa a perda de conexão. */
+         Quem estava na presença entra de novo, como o Ably faz. */
       if (reconexao) canais.forEach((canal) => canal.reanexar());
       mudar('connected');
       return;
@@ -75,6 +75,8 @@ export function criarClienteLocal(transporte, { autoConnect = true } = {}) {
     let mensagens = [];
     let presencas = [];
     let anexado = false;
+    /* Dados de quem está na presença, para entrar de novo ao reconectar (null fora dela). */
+    let naPresenca = null;
     const anexar = () => {
       if (anexado) return;
       anexado = true;
@@ -97,15 +99,18 @@ export function criarClienteLocal(transporte, { autoConnect = true } = {}) {
       detach(callback) {
         mensagens = [];
         presencas = [];
+        naPresenca = null;
         anexado = false;
         return comCallback(executar({ op: 'desanexar', canal: nome }), callback);
       },
       presence: {
         enter(dados, callback) {
+          naPresenca = { dados };
           anexar();
           return comCallback(executar({ op: 'entrar', canal: nome, dados }), callback);
         },
         leave(dados, callback) {
+          naPresenca = null;
           return comCallback(executar({ op: 'sair', canal: nome }), typeof dados === 'function' ? dados : callback);
         },
         get(a, b) {
@@ -121,7 +126,8 @@ export function criarClienteLocal(transporte, { autoConnect = true } = {}) {
       },
       reanexar() {
         anexado = false;
-        if (mensagens.length > 0 || presencas.length > 0) anexar();
+        if (mensagens.length > 0 || presencas.length > 0 || naPresenca) anexar();
+        if (naPresenca) executar({ op: 'entrar', canal: nome, dados: naPresenca.dados }).catch(() => undefined);
       },
       /* Evento vindo do servidor: mensagem ou mudança de presença. */
       receber(evento) {
@@ -184,19 +190,19 @@ export function criarClienteLocal(transporte, { autoConnect = true } = {}) {
 }
 
 /* Transporte do navegador: eventos por SSE (/local/eventos) e ações por POST (/local/acao). */
-export function transporteDoNavegador(base = '') {
+export function transporteDoNavegador(base = '', sessao = '') {
   let fonte = null;
   let conexaoId = null;
   return {
     conectar(aoEvento, aoMudarEstado) {
-      fonte = new EventSource(`${base}/local/eventos`);
+      fonte = new EventSource(`${base}/local/eventos?sessao=${encodeURIComponent(sessao)}`);
       fonte.onmessage = (mensagem) => {
         const evento = JSON.parse(mensagem.data);
         if (evento.tipo === 'conectado') conexaoId = evento.conexaoId;
         aoEvento(evento);
       };
       fonte.onerror = () => {
-        /* O EventSource tenta de novo sozinho; a conexão nova recebe outro clientId. */
+        /* O EventSource tenta de novo sozinho; a sessão no endereço mantém o clientId. */
         aoMudarEstado('disconnected', { message: 'Conexão local perdida.' });
       };
     },

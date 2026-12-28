@@ -8,7 +8,13 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 | Tela do host (computador) | Tela da equipe (celular) |
 |---|---|
-| <img src="docs/img/tela-host.jpg" alt="Tela inicial do host, com o banner do Desafio Global do Conhecimento e o botão Configurar o Quiz Mundo CM" width="480"> | <img src="docs/img/tela-equipe.jpg" alt="Tela da equipe no celular, com o campo Nome da equipe preenchido e o botão Entrar" width="200"> |
+| <img src="docs/img/tela-host-2026-12-26.png" alt="Tela inicial do host no computador, com o banner do Desafio Global do Conhecimento e o texto de boas-vindas" width="480"> | <img src="docs/img/tela-equipe.jpg" alt="Tela da equipe no celular, com o campo Nome da equipe preenchido e o botão Entrar" width="200"> |
+
+<sub>Tela do host: 26/12/2026, da versão deste README rodando no computador. Tela da equipe: anterior.</sub>
+
+> **Ainda fora do ar.** Para ver, rode no computador (seção "Como rodar"); no modo local não precisa de conta nem de chave. A publicação espera decisão ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16)).
+
+Critérios, testes e medições: [docs/MVP.md](docs/MVP.md). O que falta: [issues abertas](https://github.com/douglasabnovato/cm-quiz-app/issues). Ciclos anteriores: [docs/HISTORICO.md](docs/HISTORICO.md). Documentação: [arquitetura](docs/ARQUITETURA.md), [plano de ação](docs/PLANO-DE-ACAO.md) e [publicação](docs/DEPLOY.md).
 
 ## Como funciona
 
@@ -19,44 +25,14 @@ Feito para o 5º Desafio Global do Conhecimento do Mundo CM (Colégio Militar). 
 
 Só o host inicia, avança e encerra o quiz. Depois do início, a sala fecha para novas equipes.
 
-## Estado e próximos passos (ciclo de 18/11/2026)
-
-**Critérios do MVP:** 10 de 10 aplicáveis atendidos, **finalizado: sim**, com uma ressalva ([docs/MVP.md](docs/MVP.md)). O jogo completo (sala, equipes, respostas e placar) é testado no navegador e no CI no **modo local**, sem Ably. O percurso com a chave real do Ably segue com o responsável (#14). Este ciclo está na sprint `developer/sprint-2026-11-19` e vai para a `main` depois da revisão do responsável.
-
-**O que foi feito**
-- 18/11/2026, [PR #43](https://github.com/douglasabnovato/cm-quiz-app/pull/43), na sprint `developer/sprint-2026-11-19`:
-  - modo local do tempo real (`QUIZ_TEMPO_REAL=local`), sem conta nem chave (#31);
-  - teste no navegador do jogo completo, com axe nas telas ao vivo e uma resposta só pelo teclado;
-  - títulos e contraste corrigidos na pergunta, na resposta, no placar e no fim do quiz;
-  - a sala cujo host não entra em 60 s encerra e sai do `/health` (#36).
-- 16/11/2026, [PR #30](https://github.com/douglasabnovato/cm-quiz-app/pull/30), na `main` desde 16/11:
-  - teste no navegador com Playwright e axe no CI (job `e2e`): telas do host e da equipe, teclado, falhas e celular;
-  - telas em português, com `lang="pt-BR"`, rótulos nos campos e um `h1` por tela;
-  - sem tempo real, o botão "Criar meu Quiz" explica o motivo; a sala que não fica pronta em 20 s avisa e libera o botão;
-  - falha ao conferir a sala da equipe vira aviso com "Conferir a sala de novo";
-  - Vite 7 no front: `npm audit` sem alertas, também nas dependências de desenvolvimento.
-- 09/11/2026, [PR #22](https://github.com/douglasabnovato/cm-quiz-app/pull/22): front em Vue 3 e token do Ably com permissões por canal.
-- 06/11/2026, [PR #20](https://github.com/douglasabnovato/cm-quiz-app/pull/20): o servidor sobe sem a chave do Ably e avisa na tela.
-
-**O que queremos fazer**
-- [#31](https://github.com/douglasabnovato/cm-quiz-app/issues/31) e [#36](https://github.com/douglasabnovato/cm-quiz-app/issues/36): levar o modo local e o prazo do host para a `main`.
-- [#35](https://github.com/douglasabnovato/cm-quiz-app/issues/35) Atualizar o servidor para Express 5 e Ably 2, com o teste do jogo completo como prova.
-- [#14](https://github.com/douglasabnovato/cm-quiz-app/issues/14) Chave do Ably para demonstrar o jogo com o serviço real (responsável).
-- [#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16) e [#32](https://github.com/douglasabnovato/cm-quiz-app/issues/32): publicar no Render e exigir o `e2e` na `main` (responsável).
-
-**Onde está a documentação**
-- [docs/MVP.md](docs/MVP.md): critérios, evidências e hipótese.
-- [docs/PLANO-DE-ACAO.md](docs/PLANO-DE-ACAO.md): plano de cada ciclo, com pesquisa e fontes.
-- [docs/ARQUITETURA.md](docs/ARQUITETURA.md): C4, contratos, canais e permissões do token.
-- [docs/DEPLOY.md](docs/DEPLOY.md): publicação no Render, passo a passo.
-- [docs/ORIGINAL.md](docs/ORIGINAL.md) e [TUTORIAL.md](TUTORIAL.md): documentação do projeto original, em inglês.
+Se a conexão de uma equipe cair no meio do jogo, ela volta com os mesmos pontos, desde que a página continue aberta. Se a do host cair, ele tem 30 segundos para voltar; passado esse tempo, o quiz termina com o placar atual.
 
 ## Como rodar
 
 Requer Node 20.19 ou mais novo. Para o jogo ao vivo, uma conta gratuita na [Ably](https://ably.com); sem a chave, as telas abrem e avisam que o jogo ao vivo está desligado.
 
 ```sh
-npm install
+npm ci
 cp .env.example .env        # preencha ABLY_API_KEY
 npm run build:front         # gera realtime-quiz/dist (Vite)
 npm start                   # http://localhost:8082
@@ -74,7 +50,7 @@ npm run test:e2e            # telas sem a chave e jogo completo no modo local, c
 cd realtime-quiz && npm run lint && npm run build
 ```
 
-O `test:e2e` sobe dois servidores, nas portas 8093 e 8094 (`E2E_PORT` e `E2E_PORT_LOCAL` mudam). O CI roda tudo isso em cada PR para `main` e `developer/**` ([.github/workflows/ci.yml](.github/workflows/ci.yml)) e confere se o `realtime-quiz/dist` versionado bate com o build.
+O `test:e2e` sobe três servidores, nas portas 8093, 8094 e 8095 (`E2E_PORT`, `E2E_PORT_LOCAL` e `E2E_PORT_CELULAR` mudam). O CI roda tudo isso em cada PR para `main` e `developer/**` ([.github/workflows/ci.yml](.github/workflows/ci.yml)) e confere se o `realtime-quiz/dist` versionado bate com o build.
 
 ## Como é feito
 
@@ -84,7 +60,7 @@ O `test:e2e` sobe dois servidores, nas portas 8093 e 8094 (`E2E_PORT` e `E2E_POR
 
 ## Publicação
 
-Fora do ar: `https://cm-quiz-app.onrender.com` responde 404 (conferido em 18/11/2026). O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
+Fora do ar: `https://cm-quiz-app.onrender.com` responde 404, também em `/health` (conferido com `curl` em 11/12/2026). A resposta traz o cabeçalho `x-render-routing: no-server` (`curl -sI`, 12/12/2026): o Render diz que não há serviço com esse nome, e não que o serviço caiu. O `render.yaml` está pronto; criar o serviço é do responsável ([#16](https://github.com/douglasabnovato/cm-quiz-app/issues/16), passo a passo em [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 ## O que aprendi
 

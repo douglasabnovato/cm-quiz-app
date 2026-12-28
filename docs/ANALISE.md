@@ -1,5 +1,7 @@
 # Análise — cm-quiz-app (quiz em tempo real para gincana)
 
+> **Registro histórico, de 28/09/2026.** Descreve o projeto naquela data; o que mudou depois não está aqui. O estado de hoje está em [MVP.md](MVP.md).
+
 ## 1. Especificação inferida
 
 Quiz ao vivo para gincana escolar entre equipes. Um **host** cria a sala (perguntas padrão ou planilha Google), compartilha o link e controla o ritmo; os **jogadores** entram pelo celular, respondem e veem o placar em tempo real.

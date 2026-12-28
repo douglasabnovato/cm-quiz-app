@@ -53,6 +53,7 @@
           aria-describedby="ajuda-nome-do-host"
           :aria-invalid="erroNome ? 'true' : null"
           v-model="hostNickname"
+          :maxlength="maximoDoNome"
           :disabled="criando"
           @keyup.enter="createQuizRoom()"
         />
@@ -91,6 +92,16 @@
           {{ copyBtnText }}
           <i v-if="!copyClicked" class="far fa-copy" aria-hidden="true"></i>
         </button>
+        <p v-if="falhaAoCopiar" class="erro-form" role="alert">
+          Não deu para copiar. Selecione o link abaixo e copie.
+        </p>
+        <input
+          class="form-control link-convite"
+          aria-label="Link de convite"
+          readonly
+          :value="playerLink"
+          @focus="$event.target.select()"
+        />
         <hr />
         <OnlinePlayers
           :timer="timer"
@@ -112,6 +123,9 @@
         </button>
       </div>
     </div>
+    <p v-if="hostForaDaSala && !showFinalScreen" class="alert alert-warning" role="status">
+      Você perdeu a conexão com a sala. Se não voltar em 30 segundos, o quiz termina com o placar atual.
+    </p>
     <div v-if="showQuestions && !showFinalScreen" class="d-flex bd-highlight">
       <div class="question-flex bd-highlight">
         <Question
@@ -143,6 +157,7 @@
           <AdminPanel
             :hostAdminCh="hostAdminCh"
             :prevQuestionNumber="newQuestionNumber"
+            :isLastQuestion="isLastQuestion"
             @end-quiz-now="endQuizNow()"
           ></AdminPanel>
         </div>
@@ -171,11 +186,16 @@ import Leaderboard from '../common/Leaderboard.vue';
 import GSheetReader from 'g-sheets-api';
 import { markRaw } from 'vue';
 import {
+  MAXIMO_DO_NOME,
   PRAZO_DA_SALA_MS,
+  TEXTO_SALA_ENCERROU,
   TEXTO_SALA_NAO_FICOU_PRONTA,
   TEXTO_SEM_NOME,
   estadoDoBotaoCriar,
-  nomeValido
+  incluirEquipe,
+  linkDeConvite,
+  nomeValido,
+  retirarEquipe
 } from '../../sala.js';
 
 export default {
@@ -201,7 +221,9 @@ export default {
       falhaAoCriar: null,
       prazo: null,
       isRoomReady: false,
-      playerLinkBase: window.location.href + 'play',
+      maximoDoNome: MAXIMO_DO_NOME,
+      falhaAoCopiar: false,
+      hostForaDaSala: false,
       playerLink: null,
       copyBtnText: 'Copiar o link de convite',
       copyClicked: false,
@@ -312,7 +334,7 @@ export default {
       this.isRoomReady = true;
       this.globalQuizCh.detach();
       this.enterGameRoomAndSubscribeToEvents();
-      this.playerLink = `${this.playerLinkBase}?quizCode=${this.myQuizRoomCode}`;
+      this.playerLink = linkDeConvite(window.location.origin, this.myQuizRoomCode);
       if (this.quizType == 'CustomQuiz') {
         let questions = this.customQuizQuestions;
         this.hostAdminCh.publish('quiz-questions', {
@@ -322,7 +344,7 @@ export default {
     },
     enterGameRoomAndSubscribeToEvents() {
       this.myQuizRoomCh.presence.enter({
-        nickname: this.hostNickname,
+        nickname: this.hostNickname.trim(),
         avatarColor: this.myAvatarColor,
         isHost: true,
         quizType: this.quizType
@@ -332,7 +354,7 @@ export default {
     enterMainThread() {
       this.globalQuizCh = markRaw(this.realtime.channels.get(this.globalQuizChName));
       this.globalQuizCh.presence.enter({
-        nickname: this.hostNickname,
+        nickname: this.hostNickname.trim(),
         roomCode: this.myQuizRoomCode
       });
     },
@@ -347,6 +369,18 @@ export default {
     subscribeToRoomChEvents() {
       this.myQuizRoomCh.subscribe('new-player', msg => {
         this.handleNewPlayerEntered(msg);
+      });
+      this.myQuizRoomCh.subscribe('player-left', msg => {
+        this.onlinePlayersArr = retirarEquipe(this.onlinePlayersArr, msg.data.clientId);
+      });
+      this.myQuizRoomCh.subscribe('host-away', () => {
+        this.hostForaDaSala = true;
+      });
+      this.myQuizRoomCh.subscribe('host-back', () => {
+        this.hostForaDaSala = false;
+      });
+      this.myQuizRoomCh.subscribe('quiz-ending', msg => {
+        this.handleQuizEnding(msg);
       });
       this.myQuizRoomCh.subscribe('start-quiz-timer', msg => {
         this.didHostStartGame = true;
@@ -373,17 +407,23 @@ export default {
       });
     },
     handleNewPlayerEntered(msg) {
-      let { clientId, nickname, avatarColor, isHost } = msg.data.newPlayerState;
-      if (!isHost) {
-        this.onlinePlayersArr.push({
-          clientId,
-          nickname,
-          avatarColor,
-          isHost
-        });
-      } else {
+      this.onlinePlayersArr = incluirEquipe(this.onlinePlayersArr, msg.data.newPlayerState);
+    },
+    /* A sala terminou: com placar, vai à tela final; antes da primeira pergunta, volta ao formulário com o motivo. */
+    handleQuizEnding(msg) {
+      this.hostForaDaSala = false;
+      if (msg.data && msg.data.leaderboard) {
+        this.leaderboard = msg.data.leaderboard;
+        this.showFinalScreen = true;
         return;
       }
+      this.myQuizRoomCh.unsubscribe();
+      this.myQuizRoomCh.presence.leave();
+      this.isRoomReady = false;
+      this.didHostStartGame = false;
+      this.onlinePlayersArr = [];
+      this.falhaAoCriar = TEXTO_SALA_ENCERROU;
+      this.myQuizRoomCode = this.getRandomRoomId();
     },
     handleNewQuestionReceived(msg) {
       this.showAnswer = false;
@@ -402,18 +442,24 @@ export default {
       if (this.newQuestionNumber == msg.data.questionNumber) {
         this.correctAnswerIndex = msg.data.correctAnswerIndex;
       }
-      if (this.isLastQuestion) {
-        this.showFinalScreen = true;
-      }
     },
     copyPlayerInviteLink() {
+      this.falhaAoCopiar = false;
+      /* Fora de https (rede da escola) o navegador não oferece a área de transferência. */
+      const copia = navigator.clipboard
+        ? navigator.clipboard.writeText(this.playerLink)
+        : Promise.reject(new Error('sem área de transferência'));
+      return copia.then(this.avisarCopia).catch(() => {
+        this.falhaAoCopiar = true;
+      });
+    },
+    avisarCopia() {
       this.copyClicked = true;
       this.copyBtnText = 'Link copiado!';
       setTimeout(() => {
         this.copyClicked = false;
         this.copyBtnText = 'Copiar o link de convite';
       }, 2000);
-      navigator.clipboard.writeText(this.playerLink);
     },
     startQuiz() {
       this.hostAdminCh.publish('start-quiz', {
@@ -457,6 +503,11 @@ export default {
 }
 .sheet-error {
   margin: 20px;
+}
+.link-convite {
+  width: 80%;
+  margin: 12px auto;
+  text-align: center;
 }
 .rotulo-nome {
   display: block;
@@ -510,6 +561,7 @@ button:hover {
   background: none;
   border: none;
   color: #014339;
+  min-height: 44px;
   padding: 0px;
   margin: 0px;
 }
@@ -538,7 +590,7 @@ button:hover {
   color: #ff5416;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .host-home {
     margin: 0px auto;
     text-align: center;

@@ -30,4 +30,31 @@ export function estadoDoBotaoCriar({ tempoRealDesligado = false, criando = false
   }
   return { desabilitado: false, texto: 'Criar meu Quiz', explicacao: null };
 }
+/* Limite do nome, igual ao do servidor (lib/quiz-engine.js corta em 30). */
+export const MAXIMO_DO_NOME = 30;
+
+export const TEXTO_SALA_ENCERROU =
+  'A sala encerrou porque a conexão do host caiu. Crie outra sala e mande o link novo às equipes.';
+
+/* Segredo desta abertura da página: com ele, o servidor devolve o mesmo clientId ao reconectar.
+   getRandomValues funciona também em http na rede da escola, onde randomUUID não existe. */
+export function novaSessao(cripto = globalThis.crypto) {
+  return [...cripto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* Link das equipes a partir do endereço do site, sem os parâmetros da página do host. */
+export function linkDeConvite(origem, sala) {
+  return `${origem}/play?quizCode=${encodeURIComponent(sala)}`;
+}
+
+/* Lista de equipes sem repetir quem chega pela presença (com `clientId`) e pelo evento `new-player` (o servidor manda `id`). */
+export function incluirEquipe(lista, equipe) {
+  const clientId = equipe.clientId ?? equipe.id;
+  if (equipe.isHost || lista.some((e) => e.clientId === clientId)) return lista;
+  return [...lista, { ...equipe, clientId }];
+}
+
+export function retirarEquipe(lista, clientId) {
+  return lista.filter((e) => e.clientId !== clientId);
+}
 /* fim de sala.js */

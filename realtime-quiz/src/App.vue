@@ -12,6 +12,7 @@
 import * as Ably from 'ably';
 import { markRaw } from 'vue';
 import { avisoDaConexao } from './conexao.js';
+import { novaSessao } from './sala.js';
 import { criarClienteLocal, transporteDoNavegador } from './cliente-local.js';
 
 /* O servidor em modo local (QUIZ_TEMPO_REAL=local) marca a página com esta meta; sem ela, o app usa o Ably. */
@@ -34,10 +35,12 @@ export default {
   created() {
     /* markRaw: o cliente do Ably não pode virar proxy reativo do Vue 3.
        autoConnect: false: só conecta depois de /health confirmar que o servidor tem a chave. */
+    /* A mesma sessão em todo pedido de token: sem ela, a renovação (1 h) viria com outro clientId. */
+    const sessao = novaSessao();
     this.realtime = markRaw(
       modoLocal()
-        ? criarClienteLocal(transporteDoNavegador(), { autoConnect: false })
-        : new Ably.Realtime({ authUrl: '/auth', autoConnect: false })
+        ? criarClienteLocal(transporteDoNavegador('', sessao), { autoConnect: false })
+        : new Ably.Realtime({ authUrl: '/auth', authParams: { sessao }, autoConnect: false })
     );
     /* Mostra o estado da conexão: desconectado e suspenso tentam sozinhos; falha pede ação. */
     this.realtime.connection.on((mudanca) => {
@@ -99,6 +102,7 @@ export default {
   background: #014339;
   color: #fff;
   border: 0;
+  min-height: 44px;
   padding: 8px 16px;
   border-radius: 4px;
   cursor: pointer;

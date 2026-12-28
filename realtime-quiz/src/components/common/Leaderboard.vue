@@ -2,7 +2,6 @@
   <div class="card text-white placar mb-3" :class="{'leaderboard-host': !isPlayer, 'leaderboard-player': isPlayer}">
     <div class="card-header"><h2 class="h3">{{ finalScreen == false ? 'As 5 maiores pontuações' : 'Placar final'}}</h2></div>
     <div class="card-body">
-      <p class="card-text">
         <ol v-if="leaderboard" class="score-list">
             <li v-for="(item,index) in leaderboard.slice(0,leaderNum)" :key="index" class="score-item">
                 <p>{{item.nickname}}</p>
@@ -10,7 +9,6 @@
 
             </li>
         </ol>
-      </p>
     </div>
   </div>
 </template>
@@ -19,13 +17,11 @@
 export default {
   name: "Leaderboard",
   props: ["leaderboard", "finalScreen", "isPlayer" ],
-  data() {
-    return {
-      leaderNum: this.finalScreen ? this.leaderboard.length : 5,
-    };
-  },
-  created(){
-    console.log(this.isPlayer)
+  computed: {
+    /* O placar pode chegar depois de a tela abrir: a conta não pode ser feita uma vez só. */
+    leaderNum() {
+      return this.finalScreen && this.leaderboard ? this.leaderboard.length : 5;
+    }
   }
 };
 </script>
@@ -49,7 +45,8 @@ export default {
 }
 
 .score-list {
-  width: 50%;
+  width: 100%;
+  max-width: 420px;
   margin: 0px auto;
   padding: 10px;
 }
@@ -57,9 +54,11 @@ export default {
 .score-item {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
 }
 
-@media only screen and (max-device-width: 480px) {
+@media only screen and (max-width: 480px) {
   .leaderboard-player {
   width: 90%;
   text-align: center;
