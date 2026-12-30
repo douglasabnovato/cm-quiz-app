@@ -29,7 +29,7 @@ Se a conexão de uma equipe cair no meio do jogo, ela volta com os mesmos pontos
 
 ## Como rodar
 
-Requer Node 20.19 ou mais novo. Para o jogo ao vivo, uma conta gratuita na [Ably](https://ably.com); sem a chave, as telas abrem e avisam que o jogo ao vivo está desligado.
+Requer Node 22.12 ou mais novo (é o que os testes no navegador pedem; só o app roda a partir do 20.19). Para o jogo ao vivo, uma conta gratuita na [Ably](https://ably.com); sem a chave, as telas abrem e avisam que o jogo ao vivo está desligado.
 
 ```sh
 npm ci
